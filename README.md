@@ -34,7 +34,7 @@ ghcr.io/laojiu89/pm-relay:latest
    - 群资料 → 编辑 → 打开「话题」(Topics)功能
    - 把机器人拉进群,并设为**管理员**(要给建话题、删消息等权限,全给最省事)
    - 群里除了你和机器人不要加别人,转发进来的私聊内容群成员都能看到
-   - 拿群 ID:把群里任意一条消息转发给 [@userinfobot](https://t.me/userinfobot),它会回复这条消息来自哪个群、ID 是多少(`-100` 开头的数字)
+   - 群 ID 不用查:配置里留空,启动后在群里发 `/setup@机器人用户名` 自动识别(见第 4 步)。想手动填也可以:群里长按任意一条消息复制链接,链接 `t.me/c/数字/消息号` 里 `/c/` 后面的数字前面加 `-100` 就是群 ID
 
 另外如果机器连 Telegram 需要代理,准备好代理地址,格式 `http://IP:端口`;直连能通就不用。
 
@@ -64,9 +64,9 @@ ls -la
 | `PM_RELAY_API_ID` | my.telegram.org 申请的 API ID |
 | `PM_RELAY_API_HASH` | 同上,API Hash |
 | `PM_RELAY_BOT_TOKEN` | @BotFather 给的机器人 Token |
-| `PM_RELAY_BOT_ID` | Token 冒号前面的数字 |
-| `PM_RELAY_BOT_USERNAME` | 机器人用户名,不带 @ |
-| `PM_RELAY_GROUP_ID` | 话题群 ID,-100 开头 |
+| `PM_RELAY_BOT_ID` | 留空,自动识别 |
+| `PM_RELAY_BOT_USERNAME` | 留空,自动识别 |
+| `PM_RELAY_GROUP_ID` | 留空,启动后在话题群发 `/setup@机器人用户名` 自动识别;也可手动填 -100 开头的群 ID |
 | `PM_RELAY_PROXY` | 代理地址 `http://IP:端口`,不用代理留空 `""` |
 | `PM_RELAY_STRANGER_MODE` | `verify`=陌生人先验证;`report`=不验证直接转发 |
 | `PM_RELAY_VERIFY_TIMEOUT` | 验证等待秒数,600 = 10 分钟 |
@@ -105,6 +105,8 @@ docker compose logs -f
 ```
 
 `docker compose ps` 里容器状态是 `running`,日志里看到两个账号「已登录」、话题对账完成,就是跑起来了。看完日志按 Ctrl+C 退出日志查看,容器会继续在后台运行。
+
+**群 ID 留空时多一步**:日志会提示等待自动识别。这时把机器人拉进话题群(群已打开「话题」功能)并设为管理员,在群里发 `/setup@你的机器人用户名`,机器人回复「✅ 话题群已绑定」就好了,群 ID 会存进 `data/` 里,以后启动不用再发。只认你本人发的 `/setup`,别人发的不算。
 
 之后日常启动、停止、重启在 Docker 界面点按钮即可,不用再 SSH;容器设了开机自动启动,机器重启也会自己起来。
 

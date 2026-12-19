@@ -8,6 +8,8 @@
 #   3. 首次启动要登录一次(输手机号+验证码):
 #        docker compose run --rm pm-relay
 #   4. 正式启动: docker compose up -d
+#      话题群 ID 留空的话,启动后把机器人拉进话题群设为管理员,
+#      在群里发 /setup@机器人用户名,程序自动识别并记住群 ID
 #      日常启动/停止/重启在 Docker 界面点按钮即可,不用 SSH
 #
 # 注意:填好真实值后本文件含密钥,权限设 600,不要发给别人、
@@ -39,12 +41,15 @@ services:
       PM_RELAY_API_HASH: "your_api_hash_here"
       # 机器人 Token:找 @BotFather 创建机器人后给的,格式 数字:字母
       PM_RELAY_BOT_TOKEN: "123456789:your_bot_token_here"
-      # 机器人 ID:就是上面 Token 冒号前面的那串数字
-      PM_RELAY_BOT_ID: "123456789"
-      # 机器人用户名:不带 @,例如 Laojiu8888bot
-      PM_RELAY_BOT_USERNAME: "your_bot_username"
-      # 话题群 ID:-100 开头的数字。建群后打开「话题」功能、把机器人拉进群设为管理员;群 ID 把群里任意消息转发给 @userinfobot 查询
-      PM_RELAY_GROUP_ID: "-1000000000000"
+      # 机器人 ID:留空自动识别,不用填
+      PM_RELAY_BOT_ID: ""
+      # 机器人用户名:留空自动识别,不用填
+      PM_RELAY_BOT_USERNAME: ""
+      # 话题群 ID:留空自动识别——启动后把机器人拉进话题群(先打开「话题」功能)
+      # 并设为管理员,在群里发 /setup@机器人用户名,程序认出是你发的就自动记住群 ID。
+      # 也可以手动填:-100 开头的数字,群里长按任意消息复制链接,
+      # 链接 t.me/c/数字/消息号 里 /c/ 后面的数字前面加 -100 就是群 ID
+      PM_RELAY_GROUP_ID: ""
       # 代理地址:格式 http://IP:端口;不需要代理就留空 ""
       PM_RELAY_PROXY: "http://192.168.50.1:23456"
       # 陌生人模式:verify=先验证(发表情包或关键词)才放行;report=不验证直接转发

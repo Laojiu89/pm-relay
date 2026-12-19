@@ -36,7 +36,7 @@ import types
 from urllib.parse import unquote, urlsplit
 from importlib.util import find_spec
 
-from telethon import TelegramClient
+from telethon import TelegramClient, events
 from telethon.tl.functions.account import UpdateStatusRequest
 
 BASE = os.path.dirname(os.path.abspath(__file__))
@@ -139,15 +139,15 @@ def _env_cfg():
 _env_cfg()
 PROXY_URL = cfg.get("proxy")
 TELETHON_PROXY = telethon_proxy(PROXY_URL)
+# 话题群 ID:填了就用填的;留空(或占位值)则首次启动自动识别——
+# 把机器人拉进话题群设为管理员,在群里发 /setup@机器人用户名,
+# 程序认出是账号本人发的就把群 ID 存进 state3.json,以后启动直接用。
 GROUP_ID = cfg.get("group_id")
-if not GROUP_ID:
-    sys.exit("缺少 group_id(填 PM_RELAY_GROUP_ID 或 relay.json)")
-BOT_ID = int(cfg.get("bot_id", 0))
-if not BOT_ID:
-    sys.exit("缺少 bot_id(填 PM_RELAY_BOT_ID 或 relay.json)")
-BOT_USERNAME = cfg.get("bot_username", "")
-if not BOT_USERNAME:
-    sys.exit("缺少 bot_username(填 PM_RELAY_BOT_USERNAME 或 relay.json)")
+if GROUP_ID in (0, -1000000000000):
+    GROUP_ID = None
+# 机器人 ID/用户名:留空则登录后自动识别,不用填。
+BOT_ID = int(cfg.get("bot_id", 0) or 0)
+BOT_USERNAME = cfg.get("bot_username", "") or ""
 
 def _api_config_path():
     """api_config 可以是绝对路径,也可以只写文件名(在数据目录里找)。
@@ -220,6 +220,8 @@ relayed = state.setdefault("relayed", {})  # str(topic_id) -> [message_id, ...] 
 # 合并版新增(2026-12-09):人机验证名单 + 主动私聊记录(老 state3.json 自动补齐)。
 verified = state.setdefault("verified", {})  # str(user_id) -> {"at": ts} 通过人机验证的陌生人,免验证
 initiated = state.setdefault("initiated", {})  # str(user_id) -> {"at": ts} 本号主动私聊过的人,免验证
+if not GROUP_ID:
+    GROUP_ID = state.get("group_id") or None  # 自动识别后存下的群 ID
 
 user_client = TelegramClient(USER_SESSION, int(API_ID), str(API_HASH), proxy=TELETHON_PROXY)
 bot_client = TelegramClient(BOT_SESSION, int(API_ID), str(API_HASH), proxy=TELETHON_PROXY)
@@ -351,6 +353,49 @@ async def _logic_watcher():
             await request_reload()
 
 
+
+async def _setup_group_id(bot_me):
+    """自动识别话题群 ID:等账号本人在话题群里发 /setup@机器人用户名。
+
+    只认本人发的消息;群必须已打开话题功能、机器人必须是管理员,
+    不满足就回消息提示,改好后重发 /setup。识别成功存进 state3.json。
+    """
+    done = asyncio.Event()
+    log("未配置话题群 ID,等待自动识别:把机器人拉进话题群并设为管理员,"
+        f"然后在群里发 /setup@{bot_me.username}")
+
+    async def _on_setup(event):
+        if event.sender_id != ME_ID or not event.is_group:
+            return
+        text = (event.raw_text or "").strip()
+        if text not in ("/setup", f"/setup@{bot_me.username}"):
+            return
+        chat = await event.get_chat()
+        if not getattr(chat, "forum", False):
+            await event.reply("这个群还没打开话题功能:群资料 → 编辑 → 打开「话题」,然后再发一次 /setup")
+            return
+        try:
+            perms = await bot_client.get_permissions(chat, bot_me.id)
+            is_admin = bool(getattr(perms, "is_admin", False))
+        except Exception:
+            is_admin = False
+        if not is_admin:
+            await event.reply("请先把我设为群管理员,然后再发一次 /setup")
+            return
+        ctx.GROUP_ID = event.chat_id
+        state["group_id"] = event.chat_id
+        save_json(STATE_PATH, state)
+        log(f"已自动识别话题群 ID: {event.chat_id}")
+        await event.reply(f"✅ 话题群已绑定(ID {event.chat_id}),pm-relay 开始工作")
+        done.set()
+
+    bot_client.add_event_handler(_on_setup, events.NewMessage)
+    try:
+        await done.wait()
+    finally:
+        bot_client.remove_event_handler(_on_setup)
+
+
 async def main():
     global BOT_PEER, ME_ID
     await user_client.start()
@@ -361,14 +406,19 @@ async def main():
     await bot_client.start(bot_token=BOT_TOKEN)
     bot_me = await bot_client.get_me()
     log(f"已登录(机器人): @{bot_me.username} (id={bot_me.id})")
-    BOT_PEER = await user_client.get_input_entity(BOT_USERNAME)
+    # 机器人 ID/用户名以实际登录为准(填错或留空都自动纠正)
+    ctx.BOT_ID = bot_me.id
+    ctx.bot_username = bot_me.username
+    BOT_PEER = await user_client.get_input_entity(bot_me.username)
     ctx.ME_ID = ME_ID
     ctx.BOT_PEER = BOT_PEER
+    if not ctx.GROUP_ID:
+        await _setup_group_id(bot_me)
     ok, info = await request_reload()
     if not ok:
         sys.exit(f"逻辑层加载失败: {info}")
     asyncio.create_task(_logic_watcher())
-    log(f"话题群: {GROUP_ID},已映射陌生人: {len(topics)} 个")
+    log(f"话题群: {ctx.GROUP_ID},已映射陌生人: {len(topics)} 个")
     if TELETHON_PROXY:
         log(f"已走 {TELETHON_PROXY['proxy_type'].upper()} 代理")
     log("pm-relay 机器人版(单程序)运行中,逻辑层热重载开启")
