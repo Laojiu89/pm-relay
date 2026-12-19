@@ -48,6 +48,15 @@ pm-relay/
 └── data/                ← 空文件夹,登录会话和状态文件放这里
 ```
 
+建文件夹和下载配置模板,命令可以直接复制(路径按你的机器改):
+
+```bash
+mkdir -p /vol1/1000/pm-relay/data
+cd /vol1/1000/pm-relay
+curl -L -o docker-compose.yml https://raw.githubusercontent.com/Laojiu89/pm-relay/main/compose.yaml
+ls -la
+```
+
 编辑 `docker-compose.yml`,把 `environment` 里的占位值改成你自己的。每个值填什么、去哪里拿,文件里每一行上面都有注释,照着填即可。要填的一共这些:
 
 | 配置项 | 填什么 |
@@ -63,7 +72,14 @@ pm-relay/
 | `PM_RELAY_VERIFY_TIMEOUT` | 验证等待秒数,600 = 10 分钟 |
 | `PM_RELAY_VERIFY_KEYWORD` | 验证关键词,陌生人回复它也能通过;留空只认表情包/GIF |
 
-填好后把文件权限设为 600。**这个文件里有你的密钥,不要发给别人、不要提交进 GitHub、截图不要截到里面的值。**
+填好后把文件权限设为 600,并检查配置有没有写错:
+
+```bash
+chmod 600 docker-compose.yml
+docker compose config
+```
+
+`docker compose config` 能正常输出配置、没有报错,就是 yaml 格式没问题。**这个文件里有你的密钥,不要发给别人、不要提交进 GitHub、截图不要截到里面的值。**
 
 ### 第 3 步:首次登录
 
@@ -78,12 +94,19 @@ docker compose run --rm pm-relay
 
 ### 第 4 步:正式启动
 
+先拉镜像,再启动看日志(命令都在 `pm-relay` 文件夹里执行):
+
 ```bash
+cd /vol1/1000/pm-relay
+docker pull ghcr.io/laojiu89/pm-relay:latest
 docker compose up -d
+docker compose ps
 docker compose logs -f
 ```
 
-日志里看到两个账号「已登录」、话题对账完成,就是跑起来了。之后日常启动、停止、重启在 Docker 界面点按钮即可,不用再 SSH;容器设了开机自动启动,机器重启也会自己起来。
+`docker compose ps` 里容器状态是 `running`,日志里看到两个账号「已登录」、话题对账完成,就是跑起来了。看完日志按 Ctrl+C 退出日志查看,容器会继续在后台运行。
+
+之后日常启动、停止、重启在 Docker 界面点按钮即可,不用再 SSH;容器设了开机自动启动,机器重启也会自己起来。
 
 验证一下:用另一个号给你的账号发条私聊,话题群里应该会新建一个话题并收到消息(开了验证模式的话,对方先按提示发表情包或关键词)。
 
@@ -99,12 +122,26 @@ docker compose logs -f
 
 ## 日常维护
 
+常用命令都在 `pm-relay` 文件夹里执行,可以直接复制:
+
 ```bash
 cd /vol1/1000/pm-relay
-docker compose logs -f        # 看日志
+docker compose ps             # 看容器状态
+docker compose logs -f        # 看日志(Ctrl+C 退出查看,容器继续运行)
 docker compose restart        # 重启
+docker compose stop           # 停止
+docker compose start          # 启动已停止的容器
 docker compose up -d          # 改完配置后重建生效
-docker compose pull && docker compose up -d   # 更新镜像
+docker compose down           # 停止并删除容器(data/ 和配置不受影响)
+```
+
+更新镜像:
+
+```bash
+cd /vol1/1000/pm-relay
+docker pull ghcr.io/laojiu89/pm-relay:latest
+docker compose up -d
+docker compose logs -f
 ```
 
 - 改账号、代理、验证设置:只改 `docker-compose.yml` 里的 `environment`,改完 `docker compose up -d` 重建容器
