@@ -64,8 +64,8 @@ ls -la
 | `PM_RELAY_API_ID` | my.telegram.org 申请的 API ID |
 | `PM_RELAY_API_HASH` | 同上,API Hash |
 | `PM_RELAY_BOT_TOKEN` | @BotFather 给的机器人 Token |
-| `PM_RELAY_BOT_ID` | 留空,自动识别 |
-| `PM_RELAY_BOT_USERNAME` | 留空,自动识别 |
+| `PM_RELAY_BOT_ID` | Token 冒号前面的数字 |
+| `PM_RELAY_BOT_USERNAME` | 机器人用户名,不带 @ |
 | `PM_RELAY_GROUP_ID` | 留空,启动后在话题群发 `/setup@机器人用户名` 自动识别 |
 | `PM_RELAY_PROXY` | 代理地址 `http://IP:端口`,不用代理留空 `""` |
 | `PM_RELAY_STRANGER_MODE` | `verify`=陌生人先验证;`report`=不验证直接转发 |

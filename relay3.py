@@ -145,9 +145,12 @@ TELETHON_PROXY = telethon_proxy(PROXY_URL)
 GROUP_ID = cfg.get("group_id")
 if GROUP_ID in (0, -1000000000000):
     GROUP_ID = None
-# 机器人 ID/用户名:留空则登录后自动识别,不用填。
 BOT_ID = int(cfg.get("bot_id", 0) or 0)
+if not BOT_ID:
+    sys.exit("缺少 bot_id(填 PM_RELAY_BOT_ID 或 relay.json)")
 BOT_USERNAME = cfg.get("bot_username", "") or ""
+if not BOT_USERNAME:
+    sys.exit("缺少 bot_username(填 PM_RELAY_BOT_USERNAME 或 relay.json)")
 
 def _api_config_path():
     """api_config 可以是绝对路径,也可以只写文件名(在数据目录里找)。
@@ -406,10 +409,7 @@ async def main():
     await bot_client.start(bot_token=BOT_TOKEN)
     bot_me = await bot_client.get_me()
     log(f"已登录(机器人): @{bot_me.username} (id={bot_me.id})")
-    # 机器人 ID/用户名以实际登录为准(填错或留空都自动纠正)
-    ctx.BOT_ID = bot_me.id
-    ctx.bot_username = bot_me.username
-    BOT_PEER = await user_client.get_input_entity(bot_me.username)
+    BOT_PEER = await user_client.get_input_entity(BOT_USERNAME)
     ctx.ME_ID = ME_ID
     ctx.BOT_PEER = BOT_PEER
     if not ctx.GROUP_ID:
