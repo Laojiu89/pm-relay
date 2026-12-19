@@ -846,10 +846,13 @@ async def _post_inbound_once(sender, msg, topic_id, reply_to_override=None):
                 sent = await C.bot_client.send_file(
                     C.GROUP_ID, bot_msg.media, caption=bot_msg.text or None, reply_to=reply_to
                 )
+            # 删中转消息必须用机器人自己删:bot_msg.id 是机器人那边的编号,
+            # 你的账号拿这个编号删不到自己这边的那条(2026-12-19 查实,图片全残留)。
+            # 机器人删私聊消息两边一起删。
             try:
-                await C.user_client.delete_messages(handoff_peer, [bot_msg.id])
-            except Exception:
-                pass
+                await C.bot_client.delete_messages(C.ME_ID, [bot_msg.id])
+            except Exception as e:
+                C.log(f"删入站中转消息失败 id={bot_msg.id}: {e!r}")
     if sent is not None and getattr(sent, "id", None):
         C.fwd_map[str(sent.id)] = msg.id
         _cap(C.fwd_map)
@@ -943,8 +946,8 @@ async def send_outbound(msg, user_id, topic_id):
                     )
                 try:
                     await C.user_client.delete_messages(C.BOT_PEER, [my_msg.id])
-                except Exception:
-                    pass
+                except Exception as e:
+                    C.log(f"删出站中转消息失败 id={my_msg.id}: {e!r}")
     if sent_dm is not None and getattr(sent_dm, "id", None):
         C.sent_map[str(sent_dm.id)] = msg.id
         _cap(C.sent_map)
