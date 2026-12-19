@@ -5,7 +5,8 @@ FROM python:3.12-slim
 
 LABEL org.opencontainers.image.title="pm-relay" \
       org.opencontainers.image.description="Telegram private-message relay into forum topics" \
-      org.opencontainers.image.source="https://github.com/Laojiu89/pm-relay"
+      org.opencontainers.image.source="https://github.com/Laojiu89/pm-relay" \
+      org.opencontainers.image.version="1.0.1"
 
 ENV PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1 \
