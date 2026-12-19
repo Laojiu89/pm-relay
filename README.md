@@ -34,7 +34,7 @@ ghcr.io/laojiu89/pm-relay:latest
    - 群资料 → 编辑 → 打开「话题」(Topics)功能
    - 把机器人拉进群,并设为**管理员**(要给建话题、删消息等权限,全给最省事)
    - 群里除了你和机器人不要加别人,转发进来的私聊内容群成员都能看到
-   - 群 ID 不用查:配置里留空,启动后在群里发 `/setup@机器人用户名` 自动识别(见第 4 步)。想手动填也可以:群里长按任意一条消息复制链接,链接 `t.me/c/数字/消息号` 里 `/c/` 后面的数字前面加 `-100` 就是群 ID
+   - 群 ID 不用查、不用填:配置里留空,启动后在群里发 `/setup@机器人用户名` 自动识别(见第 4 步)
 
 另外如果机器连 Telegram 需要代理,准备好代理地址,格式 `http://IP:端口`;直连能通就不用。
 
@@ -66,7 +66,7 @@ ls -la
 | `PM_RELAY_BOT_TOKEN` | @BotFather 给的机器人 Token |
 | `PM_RELAY_BOT_ID` | 留空,自动识别 |
 | `PM_RELAY_BOT_USERNAME` | 留空,自动识别 |
-| `PM_RELAY_GROUP_ID` | 留空,启动后在话题群发 `/setup@机器人用户名` 自动识别;也可手动填 -100 开头的群 ID |
+| `PM_RELAY_GROUP_ID` | 留空,启动后在话题群发 `/setup@机器人用户名` 自动识别 |
 | `PM_RELAY_PROXY` | 代理地址 `http://IP:端口`,不用代理留空 `""` |
 | `PM_RELAY_STRANGER_MODE` | `verify`=陌生人先验证;`report`=不验证直接转发 |
 | `PM_RELAY_VERIFY_TIMEOUT` | 验证等待秒数,600 = 10 分钟 |
