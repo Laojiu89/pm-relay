@@ -58,6 +58,7 @@ C = None  # 核心注入的上下文(register 时赋值)
 # ---------- 机器人命令菜单(2026-12-09,合并自上游):话题里输入 / 弹出命令列表,方便点选。
 # 注意:没有举报命令(2026-12-02 已删共享黑名单,举报功能不存在),也不要列它。
 BOT_COMMANDS = [
+    ("setup", "绑定话题群(首次启动在话题群里发)"),
     ("dm", "主动私聊陌生人:/dm @用户名 [消息]"),
     ("block", "拉黑当前话题的对方"),
     ("unblock", "解除拉黑:/unblock [ID]"),
@@ -2120,6 +2121,14 @@ async def on_bot_incoming(event):
             return
         asyncio.create_task(_delete_later(C.user_client, [msg.id], 1))
         await handle_dm_command(msg, text0, int(topic_id))
+        return
+    if first == "/setup":
+        asyncio.create_task(_delete_later(C.user_client, [msg.id], 1))
+        await C.bot_client.send_message(
+            C.GROUP_ID,
+            f"✅ 话题群已绑定(ID {C.GROUP_ID}),不用再发 /setup",
+            reply_to=int(topic_id) if int(topic_id) != 1 else None,
+        )
         return
     if first == "/reload":
         asyncio.create_task(_delete_later(C.user_client, [msg.id], 1))

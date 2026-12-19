@@ -38,6 +38,8 @@ from importlib.util import find_spec
 
 from telethon import TelegramClient, events
 from telethon.tl.functions.account import UpdateStatusRequest
+from telethon.tl.functions.bots import SetBotCommandsRequest
+from telethon.tl.types import BotCommand, BotCommandScopeDefault
 
 BASE = os.path.dirname(os.path.abspath(__file__))
 # 配置/状态/会话所在目录。Docker 部署时用 PM_RELAY_DATA_DIR 指向挂载的数据目录
@@ -366,6 +368,17 @@ async def _setup_group_id(bot_me):
     done = asyncio.Event()
     log("未配置话题群 ID,等待自动识别:把机器人拉进话题群并设为管理员,"
         f"然后在群里发 /setup@{bot_me.username}")
+    # 先把 /setup 注册进机器人命令菜单:群里输入 / 就能点选,不用手打。
+    # 绑定成功后逻辑层会再推完整菜单(默认 + 话题群两个 scope)。
+    try:
+        await bot_client(SetBotCommandsRequest(
+            scope=BotCommandScopeDefault(), lang_code="",
+            commands=[BotCommand(command="setup",
+                                 description="绑定话题群(首次启动在话题群里发)")],
+        ))
+        log("已把 /setup 注册进机器人命令菜单")
+    except Exception as e:
+        log(f"注册 /setup 命令菜单失败(可手打 /setup@{bot_me.username}): {e!r}")
 
     async def _on_setup(event):
         if event.sender_id != ME_ID or not event.is_group:
